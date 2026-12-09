@@ -520,11 +520,13 @@ types-setuptools==78.1.0.20250329
     # via allowedflare (pyproject.toml)
 typing-extensions==4.13.2
     # via
+    #   anyio
     #   beautifulsoup4
     #   django-stubs
     #   django-stubs-ext
     #   djangorestframework-stubs
     #   mypy
+    #   referencing
 typos==1.34.0
     # via allowedflare (pyproject.toml)
 tzdata==2025.2
