@@ -12,7 +12,7 @@ Then run
 docker compose up
 ```
 
-Configure Cloudflare Tunnel public hostname demodj.your-domain.tld to http://localhost:8001 or equivalent.
+Configure Cloudflare Tunnel public hostname demodj.your-domain.tld to `http://localhost:8001` or equivalent.
 
 ## Customizing user setup
 
@@ -66,7 +66,7 @@ class YourAppConfig(AppConfig):
     - Setting username so it can be logged by gunicorn
     - Setting the XmlHttpRequest(?) header to avoid redirects to the sign-in page
 * Iterate on Admin site ModelBackend
-    - http://localhost:8001/admin/login/ text when authenticated is "You are authenticated as , but are not authorized to access this page. Would you like to login to a different account?"
+    - `http://localhost:8001/admin/login/` text when authenticated is "You are authenticated as , but are not authorized to access this page. Would you like to login to a different account?"
 * Expand unit test coverage
 * Basic integration and end-to-end tests
 * mTLS support and testing
