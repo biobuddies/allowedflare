@@ -1,0 +1,45 @@
+name: Clean PR description
+
+on: # yamllint disable-line rule:truthy
+    pull_request:
+        types: [opened, edited, reopened, synchronize]
+
+permissions:
+    pull-requests: write
+
+jobs:
+    clean:
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        runs-on: ubuntu-latest
+        steps:
+            - shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  path="repos/$GITHUB_REPOSITORY/pulls/$(jq .number "$GITHUB_EVENT_PATH")"
+                  jq -j '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > body
+
+                  # Sync with .config/mise.toml:428 tasks.merge
+                  start='(^|[\r\n]+)(-{3,}[\r\n]+)?'
+                  credit='(generated|created|made|powered|written) (by|with|using) '
+                  link='([\r\n]+https?://\S+)?'
+                  ad="(🤖 Generated with Claude Code|Co-authored-by: [^\r\n]+|(Claude-Session: )?\
+                  https://claude\.ai/code/session_[[:alnum:]_-]+|\
+                  \[Codex Task]\(https://chatgpt\.com/codex/[^[:space:])]+\))"
+                  sed -Ez "
+                      :again
+                      s@$start(🤖 +|[_*]+)${credit}[^\n]+$link\s*\$@@I
+                      s@$start$credit(\[|https?://)[^\n]+$link\s*\$@@I
+                      s@(^|[\r\n]+)(---[\r\n]+|\r?\n)${credit}[^\n]+$link\s*\$@@I
+                      s@$start$ad\s*\$@@I
+                      s@^${ad}[[:blank:]]*[\r\n]+@@I
+                      s@[\r\n]+${ad}[[:blank:]]*(\r?\n)@\3@I
+                      t again
+                  " body > cleaned
+
+                  if ! cmp -s body cleaned; then
+                      gh api "$path" | jq -j '.body // ""' > current
+                      if cmp -s body current; then
+                          gh api "$path" --method PATCH --field body=@cleaned --silent
+                      fi
+                  fi

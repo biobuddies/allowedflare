@@ -1,3 +1,3 @@
 #!/bin/bash
-set -o errexit -o nounset -o pipefail
-exec "$(dirname "$0")/../.biobuddies/setup.bash"
+set -eu
+exec bash "$(dirname "$0")/../.config/setup.bash" "$0"

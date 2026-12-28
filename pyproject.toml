@@ -5,8 +5,8 @@ requires = ['setuptools>=61.0', 'setuptools_scm[toml]>=6.2', 'wheel']
 
 [project]
 classifiers = [
-    'Programming Language :: Python :: 3',
     'Operating System :: OS Independent',
+    'Programming Language :: Python :: 3',
     'Topic :: Internet :: WWW/HTTP :: Session',
 ]
 description = 'Authenticate to Django with JSON Web Tokens (JWTs) signed by Cloudflare Access'
@@ -21,14 +21,18 @@ pre-commit = [
     'actionlint-py',
     'basedpyright',
     'cookiecutter',
+    'django-stubs',
     'django-upgrade',
-    'djlint',
+    'djangorestframework-stubs[compatible-mypy]',
+    'djlint>=1.45.0',
     'hadolint-py @ git+https://github.com/AleksaC/hadolint-py.git',
     'pre-commit-hooks',
     'pyrefly',
     'ruff',
+    'setuptools',
     'shellcheck-py',
     'shfmt-py',
+    'styleforce',
     'typos',
     'validate-pyproject[all]',
     'yamllint',
@@ -44,16 +48,13 @@ demo = [
     'jupyterlab',
 ]
 build = ['build', 'twine']
-test = ['pytest', 'pytest-cov', 'pytest-django', 'pytest-mock', 'rust-just']
+test = ['pytest', 'pytest-cov', 'pytest-django', 'pytest-mock']
 
 [project.urls]
 Homepage = 'https://github.com/biobuddies/allowedflare'
 
-[tool.codespell]
-ignore-words-list = 'afterall'
-
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = 'demodj.settings'
+DJANGO_SETTINGS_MODULE = 'config.settings'
 
 [tool.ruff.format]
 quote-style = 'single'
@@ -63,10 +64,19 @@ skip-magic-trailing-comma = true
 inline-quotes = 'single'
 
 [tool.django-stubs]
-django_settings_module = 'demodj.settings'
+django_settings_module = 'config.settings'
 
 [tool.basedpyright]
 extends = '.biobuddies/basedpyright.toml'
+
+[tool.djlint]
+close_void_tags = true
+format_attribute_template_tags = true
+indent = 4
+max_attribute_length = 100
+max_blank_lines = 1
+max_line_length = 100
+quote_style = 'single'
 
 [tool.ruff]
 extend = '.biobuddies/ruff.toml'
@@ -105,5 +115,8 @@ packages = ['allowedflare']
 STatus = 'STatus'
 
 [tool.pyrefly]
-project-excludes = ['allowedflare/django.py', 'allowedflare/gunicorn.py', 'pypi_compatible_build.py']
-project-includes = ['**/*.py*', '**/*.ipynb']
+project-includes = [
+    "**/*.py*",
+    "**/*.ipynb",
+]
+search-path = ['.', 'types']

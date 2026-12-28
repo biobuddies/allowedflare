@@ -76,7 +76,7 @@ class Backend(ModelBackend):
             )
             return None
         logger.info(message)
-        return update_or_create_user(username, request, token)
+        return update_or_create_user(username_from_token, request, token)
 
     def get_user(self, user_id: int) -> User | None:
         try:

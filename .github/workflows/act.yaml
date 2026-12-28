@@ -1,100 +1,136 @@
-name: act
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 defaults:
     run:
         shell: bash --noprofile --norc -o errexit -o nounset -o pipefail -o xtrace {0}
-env:
-    ALLOWEDFLARE_EMAIL: person@emailprovider.example
-    ALLOWEDFLARE_PRIVATE_DOMAIN: organization.example
-    CLOUDFLARE_ACCOUNT_ID: 0123456789abcdef0123456789abcdef00
-    CLOUDFLARE_ZONE_ID: 0123456789abcdef0123456789abcdef01
-    # https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
-    FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-    GITHUB_TOKEN: ${{ github.token }}
-    INSH_TF: tofu
-    PATH: .venv/bin:/home/runner/.local/bin:/home/runner/.local/share/mise/shims:/usr/bin:/bin
+
+name: act
+
+permissions:
+    contents: read
+
 jobs:
     # Root jobs
     check:
+        permissions:
+            actions: write
+            contents: write
+        outputs:
+            committed: ${{ steps.generate.outputs.committed }}
         runs-on: ubuntu-latest
         steps:
-            # Real hash is head_ref on pull_request, ref on push
-            - uses: actions/checkout@v6
+            - &checkout
+              uses: actions/checkout@v7
               with:
                   fetch-depth: 0
-                  ref: ${{ github.head_ref || github.ref }}
-            - uses: jdx/mise-action@v3
+                  ref: ${{ github.event.pull_request.head.sha || github.sha }}
+                  submodules: true
+            - uses: jdx/mise-action@v4
               with:
                   experimental: true
+                  log_level: error
             - run: mise set-environment
-            - run: mise pre-commit-all
+            - name: Check and commit generated changes
+              id: generate
+              env:
+                  AUTO_COMMIT: ${{ github.event_name == 'pull_request'
+                      && github.event.pull_request.head.repo.full_name == github.repository
+                      && github.head_ref != 'main' }}
+              run: |
+                  if [[ $AUTO_COMMIT == true ]]; then
+                      # Let pre-commit-all finish after generating a diff.
+                      export ENVI=local
+                  fi
+
+                  mise pre-commit-all
+                  if [[ $AUTO_COMMIT != true ]] || git diff --quiet HEAD --; then
+                      exit 0
+                  fi
+
+                  git add --update
+                  git -c user.name='github-actions[bot]' \
+                      -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                      commit -m Autoformat
+                  echo committed=true >> "$GITHUB_OUTPUT"
+            - name: Push and rerun on the generated commit
+              if: steps.generate.outputs.committed == 'true'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  mise check-branch
+                  # shellcheck disable=SC2086 # Branch checked by mise check-branch.
+                  git push origin HEAD:refs/heads/$GITHUB_HEAD_REF
+                  # A PR run from a GITHUB_TOKEN push would require approval.
+                  # shellcheck disable=SC2086 # Branch checked by mise check-branch.
+                  gh workflow run act.yaml --ref $GITHUB_HEAD_REF
     tabularize:
         runs-on: ubuntu-latest
         steps:
-            # Real hash is head_ref on pull_request, ref on push
-            - uses: actions/checkout@v6
-              with:
-                  fetch-depth: 0
-                  ref: ${{ github.head_ref || github.ref }}
-            - uses: jdx/mise-action@v3
+            - *checkout
+            - uses: jdx/mise-action@v4
               with:
                   experimental: true
+                  log_level: error
                   install: false
+            - run: mise set-environment
             - run: mise tabularize
     test:
         runs-on: ubuntu-latest
         steps:
-            # Real hash is head_ref on pull_request, ref on push
-            - uses: actions/checkout@v6
-              with:
-                  fetch-depth: 0
-                  ref: ${{ github.head_ref || github.ref }}
-            - uses: jdx/mise-action@v3
+            - *checkout
+            - uses: jdx/mise-action@v4
               with:
                   experimental: true
-            - run: |
-                  # shellcheck disable=SC2086
-                  mkdir -p $HOME/code
-                  # shellcheck disable=SC2086
-                  ln -s ../work/allowedflare/allowedflare $HOME/code/allowedflare
-
+                  log_level: error
+            - run: mise set-environment
+            - run: mise checkout
             - run: mise test
 
     # Leaf jobs
     build-deploy:
         needs: [check, test]
+        if: needs.check.outputs.committed != 'true'
         permissions:
             contents: write
         runs-on: ubuntu-latest
         environment:
-            name: >-
-                ${{ github.event_name == 'release'
-                && 'prod'
-                || github.head_ref
-                || github.ref_name }}
+            name: ${{ github.head_ref || github.ref_name }}
         steps:
-            - uses: actions/checkout@v6
-            - uses: jdx/mise-action@v3
+            - *checkout
+            - uses: jdx/mise-action@v4
               with:
                   experimental: true
+                  log_level: error
             - run: mise set-environment
+            - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  mise release
+                  tabr=$(env -u TABR mise tabr)
+                  # shellcheck disable=SC2086 # Characters checked by mise tabr.
+                  echo TABR=$tabr >> "$GITHUB_ENV"
             - run: mise build
-            - run: >-
-                  mise deploy "${{ github.event_name == 'release'
-                  && 'prod'
-                  || github.head_ref
-                  || github.ref_name }}"
-            - if: github.event_name == 'release'
+            - name: mise deploy $ENVI
+              env:
+                  ENVI: ${{ github.head_ref || github.ref_name }}
+              run: |
+                  ENVI=$(mise envi)
+                  # shellcheck disable=SC2086 # Characters checked by mise envi.
+                  mise deploy $ENVI
+            - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
               run: |
                   expected=$(git ls-remote --refs origin refs/heads/prod | cut -f 1)
-                  git push "--force-with-lease=refs/heads/prod:$expected" origin HEAD:prod
+                  # shellcheck disable=SC2086 # git ls-remote supplies a SHA or an empty value.
+                  git push --force-with-lease=refs/heads/prod:$expected origin HEAD:refs/heads/prod
 
 on: # yamllint disable-line rule:truthy
     pull_request:
     push:
         branches:
             - main
-    release:
-        types:
-            - published
     workflow_dispatch:
+
 run-name: Acting on behalf of ${{ github.actor }}

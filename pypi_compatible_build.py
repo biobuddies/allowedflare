@@ -27,4 +27,6 @@ def write_pypi_compatible_requirements(self: Metadata, final_file: TextIO) -> No
         final_file.write(final_line)
 
 
-setuptools._core_metadata._write_requirements = write_pypi_compatible_requirements
+setuptools._core_metadata._write_requirements = (
+    write_pypi_compatible_requirements  # pyrefly: ignore[bad-assignment]
+)
