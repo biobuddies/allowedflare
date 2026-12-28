@@ -2,8 +2,6 @@ repos:
     - repo: https://github.com/biobuddies/helicopyter
       rev: v2026.03.02
       hooks:
-          # Fetch files
-          - id: cookiecutter
           # Change line numbers
           - id: end-of-file-fixer
           - id: prettier-write
