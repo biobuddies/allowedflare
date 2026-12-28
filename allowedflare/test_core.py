@@ -66,9 +66,9 @@ def test_authenticate_jwk_client_error(mocker, monkeypatch):
         'allowedflare.core.PyJWKClient.fetch_data',
         return_value={'keys': [{**RSAAlgorithm.to_jwk(other_key, as_dict=True), 'kid': 'other'}]},
     )
-    user, exception_class, message, token = authenticate(
-        {'CF_Authorization': encode({}, private_key, 'RS256')}
-    )
+    user, exception_class, message, token = authenticate({
+        'CF_Authorization': encode({}, private_key, 'RS256')
+    })
     assert user == ''
     assert 'Unable to find a signing key that matches' in message
     assert token == {}

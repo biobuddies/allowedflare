@@ -1,2 +1,32 @@
 default_context:
+    classifiers:
+        - 'Operating System :: OS Independent'
+        - 'Programming Language :: Python :: 3'
+        - 'Topic :: Internet :: WWW/HTTP :: Session'
+    description: Authenticate to Django with JSON Web Tokens (JWTs) signed by Cloudflare Access
     languages: Node,Python
+    license: BSD-3-Clause
+    python_dependencies:
+        - cryptography
+        - pyjwt
+        - requests
+    python_optional_dependencies:
+        build:
+            - build
+            - twine
+        demo:
+            - dj-notebook
+            - django
+            - django-extensions
+            - django-health-check
+            - django-sql-explorer
+            - djangorestframework
+            - gunicorn
+            - jupyterlab
+        pre-commit:
+            - django-stubs
+            - djangorestframework-stubs[compatible-mypy]
+            - setuptools
+        test:
+            - pytest-django
+            - pytest-mock

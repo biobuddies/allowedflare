@@ -5,8 +5,8 @@ requires = ['setuptools>=61.0', 'setuptools_scm[toml]>=6.2', 'wheel']
 
 [project]
 classifiers = [
-    'Programming Language :: Python :: 3',
     'Operating System :: OS Independent',
+    'Programming Language :: Python :: 3',
     'Topic :: Internet :: WWW/HTTP :: Session',
 ]
 description = 'Authenticate to Django with JSON Web Tokens (JWTs) signed by Cloudflare Access'
@@ -17,22 +17,24 @@ name = 'allowedflare'
 readme = 'README.md'
 
 [project.optional-dependencies]
-precommit = [
+pre-commit = [
     'actionlint-py',
-    'codespell',
+    'basedpyright',
     'cookiecutter',
     'django-stubs',
+    'django-upgrade',
     'djangorestframework-stubs[compatible-mypy]',
-    'hadolint-py',
-    'mypy',
-    'pre-commit',
+    'djlint>=1.45.0',
+    'hadolint-py @ git+https://github.com/AleksaC/hadolint-py.git',
     'pre-commit-hooks',
+    'pyrefly',
     'ruff',
+    'setuptools',
     'shellcheck-py',
     'shfmt-py',
-    'types-setuptools',
+    'styleforce',
     'typos',
-    # uv from asdf
+    'validate-pyproject[all]',
     'yamllint',
 ]
 demo = [
@@ -46,13 +48,10 @@ demo = [
     'jupyterlab',
 ]
 build = ['build', 'twine']
-test = ['pytest', 'pytest-cov', 'pytest-django', 'pytest-mock', 'rust-just']
+test = ['pytest', 'pytest-cov', 'pytest-django', 'pytest-mock']
 
 [project.urls]
 Homepage = 'https://github.com/biobuddies/allowedflare'
-
-[tool.codespell]
-ignore-words-list = 'afterall'
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = 'config.settings'
@@ -67,10 +66,24 @@ inline-quotes = 'single'
 [tool.django-stubs]
 django_settings_module = 'config.settings'
 
+[tool.basedpyright]
+extends = '.biobuddies/basedpyright.toml'
+
+[tool.djlint]
+close_void_tags = true
+format_attribute_template_tags = true
+indent = 4
+max_attribute_length = 100
+max_blank_lines = 1
+max_line_length = 100
+quote_style = 'single'
+
 [tool.ruff]
+extend = '.biobuddies/ruff.toml'
 line-length = 100
 
 [tool.ruff.lint]
+select = ['E4', 'E7', 'E9', 'F']
 ignore = [
     'EM101', # Allow exceptions to use string literals because keeping code as simple as possible is more important than keeping tracebacks as simple as possible.
 ]
@@ -100,3 +113,10 @@ packages = ['allowedflare']
 
 [tool.typos.default.extend-identifiers]
 STatus = 'STatus'
+
+[tool.pyrefly]
+project-includes = [
+    "**/*.py*",
+    "**/*.ipynb",
+]
+search-path = ['.', 'types']

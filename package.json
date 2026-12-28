@@ -2,7 +2,7 @@
     "name": "allowedflare-proxy",
     "devDependencies": {
         "@cloudflare/workers-types": "^4.20240222.0",
-        "prettier": "*",
+        "prettier": ">=3.8.2",
         "prettier-plugin-jinja-template": "*",
         "prettier-plugin-organize-attributes": "*",
         "prettier-plugin-toml": "*",

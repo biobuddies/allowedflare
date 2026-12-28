@@ -28,7 +28,7 @@ class UserLogger(Logger):
     `ExceptionClass@email`; an absent token or missing username produces `-`.
     """
 
-    def atoms(
+    def atoms(  # pyrefly: ignore[bad-override-param-name]
         self, response: Any, request: Any, environ: dict[str, Any], request_time: timedelta
     ) -> dict[str, Any]:
         atoms = super().atoms(response, request, environ, request_time)

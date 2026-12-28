@@ -1,0 +1,18 @@
+[hooks]
+# Install the package under test after .config/mise.toml hooks.postinstall sync prunes
+postinstall = 'uv pip install --editable . --no-deps --quiet'
+
+[tasks.build]
+run = '''
+#!/usr/bin/env bash
+set -o errexit -o nounset -o pipefail
+rm -rf dist
+.venv/bin/python -m build --installer=uv
+.venv/bin/twine check --strict dist/*
+docker compose --progress=plain build web
+docker compose run --no-deps --rm web python -m manage check
+'''
+
+# Hand-maintained packaging in package.json and pyproject.toml
+[tasks.cookiecutter]
+run = ':'
